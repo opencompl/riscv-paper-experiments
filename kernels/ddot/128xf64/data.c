@@ -269,9 +269,3 @@ const double Y[N] = {
 const double G_IN[1] = {
 104.38493984
 };
-
-
-const double G_OUT[1] = {
-111775.88993179
-};
-

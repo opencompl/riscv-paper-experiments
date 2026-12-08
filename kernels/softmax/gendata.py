@@ -5,6 +5,9 @@ import argparse
 import sys
 import math
 import shlex
+from pathlib import Path
+
+from gendatautils import write_reference
 
 C_TYPES = {
     "32": "float",
@@ -94,6 +97,7 @@ if __name__ == "__main__":
         choices=[32, 64],
         help="floating-point precision to use",
     )
+    parser.add_argument("--reference", type=Path, required=True, help="reference hex-byte file")
     args = parser.parse_args()
 
     rmin, rmax = args.range
@@ -117,4 +121,4 @@ if __name__ == "__main__":
         printopts["sign"] = "+"
     np.set_printoptions(**printopts)
     print(fmt(x, shape="N", precision=args.precision, symbol="X"))
-    print(fmt(y, shape="N", precision=args.precision, symbol="Y"))
+    write_reference(y.astype(NUMPY_TYPES[str(args.precision)]), args.reference)

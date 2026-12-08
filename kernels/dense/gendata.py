@@ -3,6 +3,9 @@
 import numpy as np
 import argparse
 import sys
+from pathlib import Path
+
+from gendatautils import write_reference
 
 
 C_TYPES = {
@@ -96,6 +99,7 @@ if __name__ == "__main__":
         choices=[32, 64],
         help="floating-point precision to use",
     )
+    parser.add_argument("--reference", type=Path, required=True, help="reference hex-byte file")
     args = parser.parse_args()
 
     rmin, rmax = args.range
@@ -126,4 +130,4 @@ if __name__ == "__main__":
     print(fmt(w, shape="K * N", precision=args.precision, symbol="W"))
     print(fmt(b, shape="M * N", precision=args.precision, symbol="B"))
     print(fmt(y_in, shape="M * N", precision=args.precision, symbol="Y_IN"))
-    print(fmt(y_out, shape="M * N", precision=args.precision, symbol="Y_OUT"))
+    write_reference(y_out.astype(NUMPY_TYPES[str(args.precision)]), args.reference)

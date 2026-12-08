@@ -5,12 +5,12 @@
 import numpy as np
 from typing import Iterator
 
-from gendatautils import main, Define, Array, Scalar
+from gendatautils import main, Define, Array, Scalar, Reference
 
 
 def fill_data(
     M: int, N: int, rmin: float, rmax: float, precision: int
-) -> Iterator[Define | Array | Scalar]:
+) -> Iterator[Define | Array | Scalar | Reference]:
     yield Define("M", M)
     yield Define("N", N)
 
@@ -25,7 +25,7 @@ def fill_data(
     y.fill(val)
 
     yield Scalar("X", precision, val)
-    yield Array("Y", ("M", "N"), y)
+    yield Reference(y)
 
 
 if __name__ == "__main__":

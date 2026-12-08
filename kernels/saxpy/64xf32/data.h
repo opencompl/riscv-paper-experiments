@@ -5,4 +5,3 @@
 
 extern const float X[N];
 extern const float Y[N];
-extern const float G[N];

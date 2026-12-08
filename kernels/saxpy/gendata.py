@@ -3,6 +3,9 @@
 import numpy as np
 import argparse
 import sys
+from pathlib import Path
+
+from gendatautils import write_reference
 
 MEMREF_GLOBAL = """
 memref.global constant @{symbol} : memref<{shape}x{type}> = dense<[
@@ -63,6 +66,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--format", default="c", choices=["mlir", "c"], help="output format"
     )
+    parser.add_argument("--reference", type=Path, required=True, help="reference hex-byte file")
     args = parser.parse_args()
 
     rmin, rmax = args.range
@@ -88,4 +92,4 @@ if __name__ == "__main__":
     np.set_printoptions(**printopts)
     print(fmt(x, symbol="X"))
     print(fmt(y, symbol="Y"))
-    print(fmt(g, symbol="G"))
+    write_reference(g, args.reference)
