@@ -18,6 +18,8 @@ jobs:
           submodules: recursive
       - name: Sync dependencies
         run: /entrypoint.sh true
+      - name: Test host-side comparison
+        run: make tests
       - name: Clean and make pivoted
         run: |
           cp results/pivoted.csv results/pivoted_old.csv.txt
