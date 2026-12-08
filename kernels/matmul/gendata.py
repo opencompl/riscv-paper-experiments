@@ -5,12 +5,12 @@
 import numpy as np
 from typing import Iterator
 
-from gendatautils import main, Define, Array
+from gendatautils import main, Define, Array, Reference
 
 
 def matrix_data(
     M: int, K: int, N: int, rmin: float, rmax: float, precision: int
-) -> Iterator[Define | Array]:
+) -> Iterator[Define | Array | Reference]:
     yield Define("M", M)
     yield Define("K", K)
     yield Define("N", N)
@@ -30,7 +30,7 @@ def matrix_data(
     yield Array("X", ("M", "K"), x)
     yield Array("Y", ("K", "N"), y)
     yield Array("G_IN", ("M", "N"), g_in)
-    yield Array("G_OUT", ("M", "N"), g_out)
+    yield Reference(g_out)
 
 
 if __name__ == "__main__":

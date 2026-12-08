@@ -215,7 +215,7 @@ def main(
     parser.add_argument(
         "--format", default="c", choices=["mlir", "c"], help="output format"
     )
-    parser.add_argument("--reference", type=Path, help="reference hex-byte file")
+    parser.add_argument("--reference", type=Path, required=True, help="reference hex-byte file")
     args = parser.parse_args()
 
     with open(args.params, "r") as f:
@@ -224,8 +224,6 @@ def main(
     printer = get_printer(args.format)
     for item in items_iterator_factory(**params):
         if isinstance(item, Reference):
-            if args.reference is None:
-                parser.error("--reference is required for this kernel")
             write_reference(item.data, args.reference)
         else:
             printer.print(item)

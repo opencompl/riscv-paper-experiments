@@ -26,7 +26,6 @@ extern "C" {
 
 extern double X[N];
 extern double Z[N];
-extern const double G[N];
 
 #ifdef __cplusplus
 }
