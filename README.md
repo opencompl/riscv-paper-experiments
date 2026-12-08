@@ -169,7 +169,13 @@ from the `main` function.
 
 ## Running the full test suite
 
-The root `Makefile` provides two different targets:
+Run the host-side comparison tests with `make tests`. Install the project and
+development dependencies with `uv sync` and activate `.venv` first, or use the
+toolchain container. CI runs the same target before the benchmarks. Decoding is
+separate from comparison: future FP8 support can decode its exact format before
+calling `compare_arrays`.
+
+The root `Makefile` also provides two benchmark targets:
 
 * `fast` (default target), completes as quickly as possible by running only 1 shape for each kernel. The CI runs this test set;
 * `all`, runs everything that is needed for paper plots. **Warning: ~1300 Verilator simulations will be run**, so make sure to be on a beefy machine.

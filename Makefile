@@ -7,6 +7,10 @@ IMAGE ?= snitch-toolchain
 .PHONY: default
 default: fast
 
+.PHONY: tests
+tests:
+	python -m pytest tests
+
 .PHONY: artifact
 artifact: fast all low_level_representation pipeline
 
