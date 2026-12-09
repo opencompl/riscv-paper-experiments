@@ -1,0 +1,31 @@
+# A shorter input must not broadcast to the reference length.
+# RUN: echo '00 00 80 3f' > %t
+# RUN: not %compare %t %S/../references/float32.hex --dtype float32 --atol 0 --rtol 0 2>&1 | %FileCheck %s --check-prefix=SHORT
+# SHORT: Comparison failed: Expected equal, nonzero byte counts, got 4 actual and 12 expected
+
+# An extra byte must not be silently discarded.
+# RUN: echo '00 00 80 3f 00 00 00 c0 00 00 00 00 ff' > %t
+# RUN: not %compare %t %S/../references/float32.hex --dtype float32 --atol 0 --rtol 0 2>&1 | %FileCheck %s --check-prefix=LONG
+# LONG: Comparison failed: Expected equal, nonzero byte counts, got 13 actual and 12 expected
+
+# Equal byte counts still need to contain complete elements.
+# RUN: echo '00 00 80' > %t
+# RUN: not %compare %t %S/../references/incomplete.hex --dtype float32 --atol 0 --rtol 0 2>&1 | %FileCheck %s --check-prefix=INCOMPLETE
+# INCOMPLETE: Comparison failed: buffer size must be a multiple of element size
+
+# RUN: echo '' > %t
+# RUN: not %compare %t %S/../references/empty.hex --dtype float32 --atol 0 --rtol 0 2>&1 | %FileCheck %s --check-prefix=EMPTY
+# EMPTY: Comparison failed: Expected equal, nonzero byte counts, got 0 actual and 0 expected
+
+# Reject malformed hex in either file.
+# RUN: echo 'not hex' > %t
+# RUN: not %compare %t %S/../references/float32.hex --dtype float32 --atol 0 --rtol 0 2>&1 | %FileCheck %s --check-prefix=HEX
+# RUN: echo '00 00 80 3f' > %t
+# RUN: not %compare %t %S/../references/invalid.hex --dtype float32 --atol 0 --rtol 0 2>&1 | %FileCheck %s --check-prefix=HEX
+# HEX: Comparison failed: non-hexadecimal number found in fromhex() arg at position 0
+
+# Report which file is missing, whether it is the actual or reference file.
+# RUN: rm -f %t.missing
+# RUN: not %compare %t.missing %S/../references/float32.hex --dtype float32 --atol 0 --rtol 0 2>&1 | %FileCheck %s --check-prefix=MISSING
+# RUN: not %compare %t %t.missing --dtype float32 --atol 0 --rtol 0 2>&1 | %FileCheck %s --check-prefix=MISSING
+# MISSING: Comparison failed: [Errno 2] No such file or directory: '{{.*}}.missing'

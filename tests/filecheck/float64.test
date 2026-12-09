@@ -1,0 +1,11 @@
+# Little-endian float64 values: [1.375, -1.5, 0.125]. Reference: [1, -2, 0].
+# RUN: grep -v '^#' %s > %t
+# RUN: %compare %t %S/../references/float64.hex --dtype float64 --atol 0.125 --rtol 0.25 | %FileCheck %s --check-prefix=PASS
+# RUN: not %compare %t %S/../references/float64.hex --dtype float64 --atol 0.125 --rtol 0 | %FileCheck %s --check-prefix=FAIL
+# PASS: All 3 results passed (atol=0.125, rtol=0.25)
+# FAIL: 2/3 results failed comparison
+# FAIL-NEXT: [0]: actual=np.float64(1.375), expected=np.float64(1.0)
+# FAIL-NEXT: [1]: actual=np.float64(-1.5), expected=np.float64(-2.0)
+00 00 00 00 00 00 f6 3f
+00 00 00 00 00 00 f8 bf
+00 00 00 00 00 00 c0 3f

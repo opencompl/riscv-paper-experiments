@@ -1,0 +1,13 @@
+# Little-endian float16 values: [1.375, -1.5, 0.125]. Reference: [1, -2, 0].
+# The first value needs the sum of the absolute and relative allowances.
+# The last value is exactly on the absolute boundary around zero.
+# RUN: grep -v '^#' %s > %t
+# RUN: %compare %t %S/../references/float16.hex --dtype float16 --atol 0.125 --rtol 0.25 | %FileCheck %s --check-prefix=PASS
+# RUN: not %compare %t %S/../references/float16.hex --dtype float16 --atol 0.125 --rtol 0 | %FileCheck %s --check-prefix=FAIL
+# PASS: All 3 results passed (atol=0.125, rtol=0.25)
+# FAIL: 2/3 results failed comparison
+# FAIL-NEXT: [0]: actual=np.float16(1.375), expected=np.float16(1.0)
+# FAIL-NEXT: [1]: actual=np.float16(-1.5), expected=np.float16(-2.0)
+80 3d
+00 be
+00 30

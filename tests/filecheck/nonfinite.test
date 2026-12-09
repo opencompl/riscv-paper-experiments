@@ -1,0 +1,14 @@
+# Little-endian float32 values: [+inf, -inf, -0]. Reference: [+inf, -inf, +0].
+# RUN: grep -v '^#' %s > %t
+# RUN: %compare %t %S/../references/nonfinite-float32.hex --dtype float32 --atol 0 --rtol 0 | %FileCheck %s --check-prefix=PASS
+# Opposite infinity signs and NaN must fail, even with large tolerances.
+# RUN: echo '00 00 80 ff 00 00 80 7f 00 00 c0 7f' > %t
+# RUN: not %compare %t %S/../references/nonfinite-float32.hex --dtype float32 --atol 100 --rtol 100 | %FileCheck %s --check-prefix=FAIL
+# PASS: All 3 results passed (atol=0.0, rtol=0.0)
+# FAIL: 3/3 results failed comparison
+# FAIL-NEXT: [0]: actual=np.float32(-inf), expected=np.float32(inf)
+# FAIL-NEXT: [1]: actual=np.float32(inf), expected=np.float32(-inf)
+# FAIL-NEXT: [2]: actual=np.float32(nan), expected=np.float32(0.0)
+00 00 80 7f
+00 00 80 ff
+00 00 00 80

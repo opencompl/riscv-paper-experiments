@@ -171,9 +171,22 @@ from the `main` function.
 
 Run the host-side comparison tests with `make tests`. Install the project and
 development dependencies with `uv sync` and activate `.venv` first, or use the
-toolchain container. CI runs the same target before the benchmarks. Decoding is
-separate from comparison: future FP8 support can decode its exact format before
-calling `compare_arrays`.
+toolchain container. This runs pytest and the lit/FileCheck tests in
+`tests/filecheck`; CI runs the same target before the benchmarks. FileCheck tests
+keep their input bytes in the `.test` files and reference bytes in
+`tests/references`. Run the suites separately with `make pytest` or `make filecheck`.
+
+`scripts/compare_files.py` compares two whitespace-separated hex-byte files as
+little-endian IEEE floats. For example:
+
+```shell
+python scripts/compare_files.py actual.hex expected.hex --dtype float32 --atol 0.01 --rtol 0
+```
+
+Supported types are `float16`, `float32`, and `float64`. The command prints a
+success summary or the first ten mismatching indices and values; a mismatch or
+file error returns a nonzero exit status. Decoding is separate from comparison:
+future FP8 support can decode its exact format before calling `compare_arrays`.
 
 The root `Makefile` also provides two benchmark targets:
 

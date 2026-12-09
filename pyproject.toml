@@ -12,4 +12,8 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["pytest"]
+dev = [
+    "filecheck>=1.0.6",
+    "lit>=23.1.7",
+    "pytest",
+]
