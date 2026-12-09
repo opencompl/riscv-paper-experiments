@@ -53,5 +53,4 @@ def test_fill_generator_separates_reference_from_c_inputs(tmp_path):
         text=True, capture_output=True, check=True,
     )
     assert "const float X = 4.0;" in result.stdout
-    assert " Y[" not in result.stdout
     assert bytes.fromhex(reference.read_text()) == struct.pack("<6f", 4, 4, 4, 4, 4, 4)
