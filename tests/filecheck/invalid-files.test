@@ -7,15 +7,15 @@
 # LONG: ValueError: Expected equal, nonzero byte counts, got 13 actual and 12 expected
 
 # Equal byte counts still need to contain complete elements.
-# RUN: not bash -c 'compare-files <(printf "00 00 80") %S/../references/incomplete.hex --dtype float32 --atol 0 --rtol 0' 2>&1 | filecheck %s --check-prefix=INCOMPLETE
+# RUN: not bash -c 'compare-files <(printf "00 00 80") <(printf "00 00 80") --dtype float32 --atol 0 --rtol 0' 2>&1 | filecheck %s --check-prefix=INCOMPLETE
 # INCOMPLETE: ValueError: buffer size must be a multiple of element size
 
-# RUN: not bash -c 'compare-files <(printf "") %S/../references/empty.hex --dtype float32 --atol 0 --rtol 0' 2>&1 | filecheck %s --check-prefix=EMPTY
+# RUN: not bash -c 'compare-files <(printf "") <(printf "") --dtype float32 --atol 0 --rtol 0' 2>&1 | filecheck %s --check-prefix=EMPTY
 # EMPTY: ValueError: Expected equal, nonzero byte counts, got 0 actual and 0 expected
 
 # Reject malformed hex in either file.
 # RUN: not bash -c 'compare-files <(printf "not hex") %S/../references/float32.hex --dtype float32 --atol 0 --rtol 0' 2>&1 | filecheck %s --check-prefix=HEX
-# RUN: not compare-files %S/../inputs/float32.hex %S/../references/invalid.hex --dtype float32 --atol 0 --rtol 0 2>&1 | filecheck %s --check-prefix=HEX
+# RUN: not bash -c 'compare-files %S/../inputs/float32.hex <(printf "not hex") --dtype float32 --atol 0 --rtol 0' 2>&1 | filecheck %s --check-prefix=HEX
 # HEX: ValueError: non-hexadecimal number found in fromhex() arg at position 0
 
 # Report which file is missing, whether it is the actual or reference file.
