@@ -5,7 +5,7 @@
 // Kernel provided via external definition
 extern "C" void sum(DTYPE *x, DTYPE *y, DTYPE *z);
 
-static DTYPE actual[TEST_COUNT] __attribute__((section(".results")));
+static DTYPE results[TEST_COUNT] __attribute__((section(".results")));
 
 int main() {
     // Allocate shared local memory
@@ -36,7 +36,7 @@ int main() {
 
     snrt_cluster_hw_barrier();
     if (snrt_is_dm_core()) {
-        snrt_dma_start_1d((uint64_t)actual, (uint64_t)local_z, sizeof(actual));
+        snrt_dma_start_1d((uint64_t)results, (uint64_t)local_z, sizeof(results));
         snrt_dma_wait_all();
     }
     snrt_cluster_hw_barrier();

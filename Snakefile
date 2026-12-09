@@ -468,7 +468,7 @@ rule verilator_host:
         "kernels/{kernel}/{shape}/{variant}.x",
     output:
         expand("kernels/{{kernel}}/{{shape}}/{{variant}}.logs/trace_hart_0000{hart}.dasm", hart=range(9)),
-        signature="kernels/{kernel}/{shape}/{variant}.logs/results.hex",
+        results="kernels/{kernel}/{shape}/{variant}.logs/results.hex",
     wildcard_constraints:
         kernel="|".join(HOST_CHECK_KERNELS),
     params:
@@ -490,7 +490,7 @@ ruleorder: verilator_host > verilator
 
 rule check_results:
     input:
-        signature="kernels/{kernel}/{shape}/{variant}.logs/results.hex",
+        results="kernels/{kernel}/{shape}/{variant}.logs/results.hex",
         reference="kernels/{kernel}/{shape}/reference.hex",
         checker="scripts/compare_files.py",
         comparison="scripts/compare_arrays.py",
@@ -502,7 +502,7 @@ rule check_results:
         dtype=lambda w: "float" + w.shape.rsplit("f", 1)[1],
     shell:
         """
-        compare-files {input.signature} {input.reference} \
+        compare-files {input.results} {input.reference} \
           --dtype {params.dtype} --atol 0.01 --rtol 0 | tee {output}
         """
 
