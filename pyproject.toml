@@ -1,3 +1,7 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "riscv-paper-experiments"
 version = "0.1.0"
@@ -11,5 +15,16 @@ dependencies = [
     "xdsl @ git+https://github.com/xdslproject/xdsl.git@3c59f76216deed2674bdd2db64b572831b8b034a",
 ]
 
+[project.scripts]
+compare-files = "compare_files:main"
+
+[tool.setuptools]
+py-modules = ["compare_arrays", "compare_files"]
+package-dir = {"" = "scripts"}
+
 [dependency-groups]
-dev = ["pytest"]
+dev = [
+    "filecheck>=1.0.6",
+    "lit>=23.1.7",
+    "pytest",
+]
