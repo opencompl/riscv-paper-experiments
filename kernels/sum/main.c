@@ -2,10 +2,10 @@
 
 #include <snrt.h>
 
-#include <math.h>
-
 // Kernel provided via external definition
 extern "C" void sum(DTYPE *x, DTYPE *y, DTYPE *z);
+
+static DTYPE actual[TEST_COUNT] __attribute__((section(".results")));
 
 int main() {
     // Allocate shared local memory
@@ -25,9 +25,9 @@ int main() {
 
     snrt_cluster_hw_barrier();
 
-    // Launch kernel: from this point on only core 0 is required to be alive.
+    // Other cores wait to export the result after core 0 finishes.
     int thiscore = snrt_cluster_core_idx();
-    if (thiscore != 0) return 0;
+    if (thiscore != 0) goto export_result;
 
     snrt_fpu_fence();
     (void)snrt_mcycle();
@@ -35,12 +35,12 @@ int main() {
     snrt_fpu_fence();
     (void)snrt_mcycle();
 
-    // Correctness check
-    int nerr = 0;
-    for (int i = 0; i < TEST_COUNT; i++) {
-        DTYPE d = fabs(local_z[i] - G[i]);
-        nerr += !(d <= 1E-2);  // Make sure to take into account NaNs (e.g.: happy path
-                               // on the taken branch)
+export_result:
+    snrt_cluster_hw_barrier();
+    if (snrt_is_dm_core()) {
+        snrt_dma_start_1d((uint64_t)actual, (uint64_t)local_z, sizeof(actual));
+        snrt_dma_wait_all();
     }
-    return nerr;
+    snrt_cluster_hw_barrier();
+    return 0;
 }

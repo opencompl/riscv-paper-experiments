@@ -3,6 +3,7 @@
 */*/*.h
 */*/*.mlir
 */*/*.xdsl.mlir
+*/*/reference.hex
 
 # Profiling results
 *.json
