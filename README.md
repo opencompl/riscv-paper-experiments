@@ -173,14 +173,15 @@ Run the host-side comparison tests with `make tests`. Install the project and
 development dependencies with `uv sync` and activate `.venv` first, or use the
 toolchain container. This runs pytest and the lit/FileCheck tests in
 `tests/filecheck`; CI runs the same target before the benchmarks. FileCheck tests
-keep their input bytes in the `.test` files and reference bytes in
-`tests/references`. Run the suites separately with `make pytest` or `make filecheck`.
+use `.hex` inputs in `tests/inputs` and reference files in `tests/references`.
+One-off inputs use Bash process substitution. Run the suites separately with
+`make pytest` or `make filecheck`.
 
-`scripts/compare_files.py` compares two whitespace-separated hex-byte files as
-little-endian IEEE floats. For example:
+`uv sync` installs the `compare-files` command, which compares two
+whitespace-separated hex-byte files as little-endian IEEE floats. For example:
 
 ```shell
-python scripts/compare_files.py actual.hex expected.hex --dtype float32 --atol 0.01 --rtol 0
+compare-files actual.hex expected.hex --dtype float32 --atol 0.01 --rtol 0
 ```
 
 Supported types are `float16`, `float32`, and `float64`. The command prints a

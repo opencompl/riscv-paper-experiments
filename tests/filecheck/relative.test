@@ -1,9 +1,7 @@
 # Little-endian float32 value: 9. Reference: 10.
 # Scaling by the actual value would incorrectly fail the first check.
-# RUN: grep -v '^#' %s > %t
-# RUN: %compare %t %S/../references/ten-float32.hex --dtype float32 --atol 0 --rtol 0.1 | %FileCheck %s --check-prefix=PASS
-# RUN: not %compare %t %S/../references/ten-float32.hex --dtype float32 --atol 0 --rtol 0.09 | %FileCheck %s --check-prefix=FAIL
+# RUN: compare-files %S/../inputs/nine-float32.hex %S/../references/ten-float32.hex --dtype float32 --atol 0 --rtol 0.1 | filecheck %s --check-prefix=PASS
+# RUN: not compare-files %S/../inputs/nine-float32.hex %S/../references/ten-float32.hex --dtype float32 --atol 0 --rtol 0.09 | filecheck %s --check-prefix=FAIL
 # PASS: All 1 results passed (atol=0.0, rtol=0.1)
 # FAIL: 1/1 results failed comparison
 # FAIL-NEXT: [0]: actual=np.float32(9.0), expected=np.float32(10.0)
-00 00 10 41
