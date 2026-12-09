@@ -20,7 +20,6 @@ extern "C" {
 
 extern const DTYPE X[N * M];
 extern const DTYPE Y[N * M];
-extern const DTYPE G[N * M];
 
 #ifdef __cplusplus
 }

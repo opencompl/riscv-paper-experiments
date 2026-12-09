@@ -27,6 +27,15 @@ class Array(NamedTuple):
     data: np.ndarray
 
 
+class Reference(NamedTuple):
+    data: np.ndarray
+
+
+def write_reference(data: np.ndarray, path: Path) -> None:
+    raw = data.astype(data.dtype.newbyteorder("<")).tobytes()
+    path.write_text(raw.hex("\n", -data.dtype.itemsize) + "\n")
+
+
 def array_precision(array: Array) -> int:
     return {
         np.dtype("float16"): 16,
@@ -190,7 +199,7 @@ _P = ParamSpec("_P")
 
 
 def main(
-    items_iterator_factory: Callable[_P, Iterator[Define | Array | Scalar]]
+    items_iterator_factory: Callable[_P, Iterator[Define | Array | Scalar | Reference]]
 ) -> None:
     parser = argparse.ArgumentParser(
         prog="gendata.py",
@@ -206,10 +215,17 @@ def main(
     parser.add_argument(
         "--format", default="c", choices=["mlir", "c"], help="output format"
     )
+    parser.add_argument("--reference", type=Path, help="reference hex-byte file")
     args = parser.parse_args()
 
     with open(args.params, "r") as f:
         params = json.load(f)
 
     printer = get_printer(args.format)
-    printer.print_items(items_iterator_factory(**params))
+    for item in items_iterator_factory(**params):
+        if isinstance(item, Reference):
+            if args.reference is None:
+                parser.error("--reference is required for this kernel")
+            write_reference(item.data, args.reference)
+        else:
+            printer.print(item)

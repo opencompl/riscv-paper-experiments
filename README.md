@@ -84,6 +84,22 @@ Wrote 38 bytes of bootdata to 0x1024
 
 Correct execution should return `0` when issuing `echo $?`.
 
+The `sum` kernel uses host-side correctness checks for all shapes, precisions,
+and implementation variants. After the measured region, its `main` has the DMA
+core copy the output into a `.results` section in external memory. The simulator
+dumps this section to `<variant>.logs/results.hex`. The data generator writes
+expected values to a separate `reference.hex`, without linking them into the
+executable. Snakemake runs `compare-files` with `atol=0.01, rtol=0` before
+producing a profile. Comparison arithmetic uses float64; it no longer rounds in
+the kernel's low-precision type.
+
+To check a saved dump without rerunning the simulator, request its
+`<variant>.logs/verified.txt` target with `--forcerun check_results`. Running the
+simulator directly checks only program termination for `sum`; use the profile
+or verification target to check numerical correctness as well. Other kernels
+still check their results inside the simulator. `HOST_CHECK_KERNELS` in the
+Snakefile controls this temporary opt-in during migration.
+
 *Note: while the `main` function is run by all the compute cores in the cluster,
 the current startup code **returns the integer return value of the core no. 0 only**,
 **return values of cores other than no. 0 are discarded**.*
