@@ -26,16 +26,14 @@ int main() {
     snrt_cluster_hw_barrier();
 
     // Other cores wait to export the result after core 0 finishes.
-    int thiscore = snrt_cluster_core_idx();
-    if (thiscore != 0) goto export_result;
+    if (snrt_cluster_core_idx() == 0) {
+        snrt_fpu_fence();
+        (void)snrt_mcycle();
+        sum(local_x, local_y, local_z);
+        snrt_fpu_fence();
+        (void)snrt_mcycle();
+    }
 
-    snrt_fpu_fence();
-    (void)snrt_mcycle();
-    sum(local_x, local_y, local_z);
-    snrt_fpu_fence();
-    (void)snrt_mcycle();
-
-export_result:
     snrt_cluster_hw_barrier();
     if (snrt_is_dm_core()) {
         snrt_dma_start_1d((uint64_t)actual, (uint64_t)local_z, sizeof(actual));
