@@ -1,0 +1,4 @@
+#pragma once
+
+#define ATOL {{atol}}
+#define RTOL {{rtol}}

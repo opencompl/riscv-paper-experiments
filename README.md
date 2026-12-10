@@ -90,11 +90,18 @@ core copy the output into a `.results` section in external memory. The simulator
 dumps this section to `<variant>.logs/results.hex`. The data generator writes
 expected values to a separate `reference.hex`, without linking them into the
 executable. Snakemake runs `compare-files` with `atol=0.01, rtol=0` before
-producing a profile. These tolerances are defined in `KERNEL_PARAMS["sum"]` in
-the Snakefile and written to each shape's `params.json` as top-level `atol` and
-`rtol` fields. The comparison rule reads them from that file, shared by all
-implementation variants. Comparison arithmetic uses float64; it no longer rounds
+producing a profile. Comparison arithmetic uses float64; it no longer rounds
 in the kernel's low-precision type.
+
+All kernels get top-level `atol` and `rtol` fields in their shape's `params.json`,
+shared by all implementation variants. The Snakefile defines common defaults in
+`PARAMS` and per-kernel overrides in `KERNEL_PARAMS`. Host checks read the JSON;
+in-simulator checks use `ATOL` and `RTOL` from a generated `tolerances.h` included
+when compiling `main`. Data generation ignores these two comparison parameters.
+The legacy comparison formulas are retained: exponentials use the maximum of the
+absolute and relative allowances, and `ddot` keeps its symmetric relative check
+and existing unconditional success return. This does not fix legacy NaN handling
+under `-ffast-math`.
 
 To check a saved dump without rerunning the simulator, request its
 `<variant>.logs/verified.txt` target with `--forcerun check_results`. Running the

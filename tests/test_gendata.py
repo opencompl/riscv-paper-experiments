@@ -46,7 +46,10 @@ def test_generator_separates_reference_from_c_inputs(tmp_path):
 def test_unmigrated_generator_keeps_embedded_reference(tmp_path):
     root = Path(__file__).resolve().parents[1]
     params = tmp_path / "params.json"
-    params.write_text(json.dumps({"M": 2, "N": 3, "precision": 32, "rmin": -1, "rmax": 1}))
+    params.write_text(json.dumps({
+        "M": 2, "N": 3, "precision": 32, "rmin": -1, "rmax": 1,
+        "atol": 0.01, "rtol": 0,
+    }))
     result = subprocess.run(
         [sys.executable, "-m", "kernels.fill.gendata", "-p", str(params)],
         cwd=tmp_path,
@@ -70,15 +73,23 @@ def test_workflow_reads_tolerances_from_generated_params(tmp_path):
     target = "kernels/sum/1x2xf32/baseline.logs/verified.txt"
     command = ["snakemake", "--snakefile", str(root / "Snakefile"),
                "--directory", str(tmp_path), "--cores", "1"]
+    expected_tolerances = {
+        "sum/1x2xf32": (0.01, 0),
+        "fill/4x8xf32": (0.01, 0),
+        "ddot/128xf64": (0, 0.01),
+        "exp_micro/16xf16": (0.01, 0.01),
+        "exp_macro/64xf64": (0.01, 0.01),
+    }
     subprocess.run(
         [*command, "--allowed-rules", "kernel_generate_params",
-         "--", "kernels/sum/1x2xf32/params.json"],
+         "--", *(f"kernels/{case}/params.json" for case in expected_tolerances)],
         cwd=tmp_path, check=True,
     )
+    for case, expected in expected_tolerances.items():
+        generated = json.loads((tmp_path / f"kernels/{case}/params.json").read_text())
+        assert (generated["atol"], generated["rtol"]) == expected
     params_path = shape / "params.json"
     params = json.loads(params_path.read_text())
-    assert params["atol"] == 0.01
-    assert params["rtol"] == 0
 
     # Each tolerance must act independently; tightening them invalidates a pass.
     for tolerances, failure in [

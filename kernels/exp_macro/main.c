@@ -41,7 +41,8 @@ int main() {
         DTYPE ref = FABSF((float)G[i]);
 
         // Use relative error for large values, absolute for small
-        DTYPE tol = ref > (DTYPE)1.0 ? ref * (DTYPE)1E-2 : (DTYPE)1E-2;
+        DTYPE relative_tol = ref * (DTYPE)RTOL;
+        DTYPE tol = relative_tol > (DTYPE)ATOL ? relative_tol : (DTYPE)ATOL;
         nerr += !(d <= tol);
     }
     return nerr;

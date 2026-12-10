@@ -40,7 +40,6 @@ int main() {
     double z = *local_z;
     double g = *G_OUT;
     double d = fabs(2 * (z - g));
-    int nerr = !(d <= 1E-2f * (z + g));  // Make sure to take into account NaNs (e.g.:
-                                         // happy path on the taken branch)
+    int nerr = !(d <= 2 * (float)ATOL + (float)RTOL * (z + g));
     return 0;
 }

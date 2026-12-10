@@ -43,8 +43,7 @@ int main() {
     int nerr = 0;
     for (int i = 0; i < TEST_COUNT; i++) {
         DTYPE d = fabs(local_z[i] - G_OUT[i]);
-        nerr += !(d <= 1E-2f);  // Make sure to take into account NaNs (e.g.: happy path
-                                // on the taken branch)
+        nerr += !(d <= (float)ATOL + (float)RTOL * fabs(G_OUT[i]));
     }
     return nerr;
 }

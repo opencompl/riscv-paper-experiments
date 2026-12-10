@@ -39,8 +39,7 @@ int main() {
     int nerr = 0;
     for (int i = 0; i < N; i++) {
         float d = fabsf(local_z[i] - G[i]);
-        nerr += !(d <= 1E-2f);  // Make sure to take into account NaNs (e.g.: happy path
-                                // on the taken branch)
+        nerr += !(d <= (float)ATOL + (float)RTOL * fabsf(G[i]));
     }
     return nerr;
 }

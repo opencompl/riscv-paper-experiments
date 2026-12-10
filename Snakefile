@@ -62,6 +62,16 @@ KERNEL_SHAPE = {
 
 KERNEL_TEMPLATES = KERNEL_SHAPE.keys()
 
+# Checked-in kernels also need parameters for their correctness checks.
+PARAM_SHAPE = {
+    **KERNEL_SHAPE,
+    "ddot": SHAPE_1D,
+    "dense": SHAPE_2D,
+    "saxpy": SHAPE_1D,
+    "softmax": SHAPE_1D,
+    "ssum": SHAPE_2D,
+}
+
 # Temporary opt-in while the remaining kernels keep in-simulator checks.
 HOST_CHECK_KERNELS = {"sum"}
 
@@ -69,10 +79,14 @@ HOST_CHECK_KERNELS = {"sum"}
 PARAMS = {
     "rmin": -1000.0,
     "rmax": 1000.0,
+    "atol": 0.01,
+    "rtol": 0,
 }
 
 KERNEL_PARAMS = {
-    "sum": {"atol": 0.01, "rtol": 0},
+    "ddot": {"atol": 0, "rtol": 0.01},
+    "exp_micro": {"rtol": 0.01},
+    "exp_macro": {"rtol": 0.01},
 }
 
 ###########################################################
@@ -722,18 +736,19 @@ rule cc_compile_shared_main:
     input:
         c="kernels/{kernel}/main.c",
         h="kernels/{kernel}/{shape}/data.h",
+        tolerances="kernels/{kernel}/{shape}/tolerances.h",
     output:
         "kernels/{kernel}/{shape}/main.S",
     params:
         cc=config["cc"],
         cflags=config["cflags"],
     shell:
-        "{params.cc} -I$(dirname {input.h}) {params.cflags} -S -x c++ -o {output} {input.c}"
+        "{params.cc} -I$(dirname {input.h}) -include {input.tolerances} {params.cflags} -S -x c++ -o {output} {input.c}"
 
 
 ###########################################################
-# Sources/data generation rules, restricted to templated
-# kernels only
+# Parameter generation for all kernels, and source/data
+# generation for templated kernels
 ###########################################################
 
 
@@ -741,21 +756,31 @@ rule kernel_generate_params:
     output:
         "kernels/{kernel}/{shape}/params.json",
     wildcard_constraints:
-        kernel="|".join(KERNEL_TEMPLATES),
+        kernel="|".join(PARAM_SHAPE),
     params:
-        kernel=lambda w: KERNEL_PARAMS.get(w.kernel, {}),
+        kernel=lambda w: PARAMS | KERNEL_PARAMS.get(w.kernel, {}),
     run:
         import re
         import json
 
-        pattern = re.compile(KERNEL_SHAPE[wildcards.kernel])
+        pattern = re.compile(PARAM_SHAPE[wildcards.kernel])
         match = pattern.fullmatch(wildcards.shape)
         assert match
         kernel_params = {k: int(v) for k, v in match.groupdict().items()}
-        kernel_params.update(PARAMS)
         kernel_params.update(params.kernel)
         with open(output[0], "w") as out:
             json.dump(kernel_params, out, indent=4)
+
+
+rule kernel_generate_tolerances:
+    input:
+        json="kernels/{kernel}/{shape}/params.json",
+        template="kernels/tolerances.h.template",
+        formatter="scripts/format.py",
+    output:
+        "kernels/{kernel}/{shape}/tolerances.h",
+    shell:
+        "python3 {input.formatter} {input.template} {input.json} > {output}"
 
 
 rule kernel_generate_data_h:
