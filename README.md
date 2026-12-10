@@ -93,11 +93,12 @@ executable. Snakemake runs `compare-files` with `atol=0.01, rtol=0` before
 producing a profile. Comparison arithmetic uses float64; it no longer rounds
 in the kernel's low-precision type.
 
-All kernels get top-level `atol` and `rtol` fields in their shape's `params.json`,
-shared by all implementation variants. The Snakefile defines common defaults in
-`PARAMS` and per-kernel overrides in `KERNEL_PARAMS`. Host checks read the JSON;
-in-simulator checks use `ATOL` and `RTOL` from a generated `tolerances.h` included
-when compiling `main`. Data generation ignores these two comparison parameters.
+The Snakefile's `TOLERANCES` dictionary specifies `atol` and `rtol` for each kernel,
+shared by all shapes and implementation variants. Host checks pass these values
+to `compare-files`; in-simulator checks receive `ATOL` and `RTOL` compiler defines
+when compiling `main`. Tolerances are separate from data-generation parameters
+and do not appear in `params.json`. Changing tolerances reruns the affected checks
+without regenerating input or reference data.
 The legacy comparison formulas are retained: exponentials use the maximum of the
 absolute and relative allowances, and `ddot` keeps its symmetric relative check
 and existing unconditional success return. This does not fix legacy NaN handling

@@ -27,7 +27,6 @@ def test_generator_separates_reference_from_c_inputs(tmp_path):
     params = tmp_path / "params.json"
     params.write_text(json.dumps({
         "M": 2, "N": 3, "precision": 32, "rmin": 1, "rmax": 1,
-        "atol": 0.01, "rtol": 0,
     }))
     reference = tmp_path / "reference.hex"
     result = subprocess.run(
@@ -48,7 +47,6 @@ def test_unmigrated_generator_keeps_embedded_reference(tmp_path):
     params = tmp_path / "params.json"
     params.write_text(json.dumps({
         "M": 2, "N": 3, "precision": 32, "rmin": -1, "rmax": 1,
-        "atol": 0.01, "rtol": 0,
     }))
     result = subprocess.run(
         [sys.executable, "-m", "kernels.fill.gendata", "-p", str(params)],
@@ -61,35 +59,31 @@ def test_unmigrated_generator_keeps_embedded_reference(tmp_path):
     assert not list(tmp_path.glob("*.hex"))
 
 
-def test_workflow_reads_tolerances_from_generated_params(tmp_path):
+def test_workflow_reads_tolerances_without_changing_data_params(tmp_path):
     root = Path(__file__).resolve().parents[1]
     (tmp_path / "default.yaml").write_text((root / "default.yaml").read_text())
     (tmp_path / "scripts").symlink_to(root / "scripts", target_is_directory=True)
+    snakefile = tmp_path / "Snakefile"
+    include = f'include: "{root / "Snakefile"}"\n'
+    snakefile.write_text(include)
     shape = tmp_path / "kernels/sum/1x2xf32"
     logs = shape / "baseline.logs"
     logs.mkdir(parents=True)
     (shape / "reference.hex").write_text(struct.pack("<2f", 0, 100).hex())
     (logs / "results.hex").write_text(struct.pack("<2f", 0.005, 100.5).hex())
     target = "kernels/sum/1x2xf32/baseline.logs/verified.txt"
-    command = ["snakemake", "--snakefile", str(root / "Snakefile"),
+    command = ["snakemake", "--snakefile", str(snakefile),
                "--directory", str(tmp_path), "--cores", "1"]
-    expected_tolerances = {
-        "sum/1x2xf32": (0.01, 0),
-        "fill/4x8xf32": (0.01, 0),
-        "ddot/128xf64": (0, 0.01),
-        "exp_micro/16xf16": (0.01, 0.01),
-        "exp_macro/64xf64": (0.01, 0.01),
-    }
     subprocess.run(
         [*command, "--allowed-rules", "kernel_generate_params",
-         "--", *(f"kernels/{case}/params.json" for case in expected_tolerances)],
+         "--", "kernels/sum/1x2xf32/params.json"],
         cwd=tmp_path, check=True,
     )
-    for case, expected in expected_tolerances.items():
-        generated = json.loads((tmp_path / f"kernels/{case}/params.json").read_text())
-        assert (generated["atol"], generated["rtol"]) == expected
     params_path = shape / "params.json"
-    params = json.loads(params_path.read_text())
+    assert json.loads(params_path.read_text()) == {
+        "M": 1, "N": 2, "precision": 32, "rmin": -1000.0, "rmax": 1000.0,
+    }
+    params_mtime = params_path.stat().st_mtime_ns
 
     # Each tolerance must act independently; tightening them invalidates a pass.
     for tolerances, failure in [
@@ -98,8 +92,7 @@ def test_workflow_reads_tolerances_from_generated_params(tmp_path):
         ({"atol": 0.01, "rtol": 0.01}, None),
         ({"atol": 0.01, "rtol": 0}, "[1]"),
     ]:
-        params.update(tolerances)
-        params_path.write_text(json.dumps(params))
+        snakefile.write_text(include + f'TOLERANCES["sum"] = {tolerances!r}\n')
         result = subprocess.run(
             [*command, "--allowed-rules", "check_results", "--", target],
             cwd=tmp_path,
@@ -114,3 +107,41 @@ def test_workflow_reads_tolerances_from_generated_params(tmp_path):
         else:
             assert result.returncode == 0, output
             assert "All 2 results passed" in (tmp_path / target).read_text()
+    assert params_path.stat().st_mtime_ns == params_mtime
+
+
+@pytest.mark.parametrize("kernel,shape,expected", [
+    ("fill", "4x8xf32", (0.01, 0)),
+    ("ddot", "128xf64", (0, 0.01)),
+    ("exp_micro", "16xf16", (0.01, 0.01)),
+])
+def test_workflow_passes_tolerances_to_compiled_main(tmp_path, kernel, shape, expected):
+    root = Path(__file__).resolve().parents[1]
+    (tmp_path / "default.yaml").write_text((root / "default.yaml").read_text())
+    snakefile = tmp_path / "Snakefile"
+    include = f'include: "{root / "Snakefile"}"\n'
+    snakefile.write_text(include)
+    directory = tmp_path / "kernels" / kernel / shape
+    directory.mkdir(parents=True)
+    (directory / "data.h").touch()
+    # Execute a native harness to observe the values delivered by the build rule.
+    (directory.parent / "main.c").write_text(
+        '#include <stdio.h>\n'
+        'int main() { printf("%.6g %.6g\\n", (double)ATOL, (double)RTOL); }\n'
+    )
+    assembly = directory / "main.S"
+    executable = directory / "main"
+    for atol, rtol in (expected, (0.125, 0.25)):
+        subprocess.run(
+            ["snakemake", "--snakefile", str(snakefile), "--cores", "1",
+             "--allowed-rules", "cc_compile_shared_main",
+             "--config", "cc=cc", "cflags=[]", "--",
+             f"kernels/{kernel}/{shape}/main.S"],
+            cwd=tmp_path, check=True,
+        )
+        subprocess.run(["cc", str(assembly), "-o", str(executable)], check=True)
+        result = subprocess.run([str(executable)], text=True, capture_output=True, check=True)
+        assert tuple(map(float, result.stdout.split())) == (atol, rtol)
+        snakefile.write_text(
+            include + f'TOLERANCES["{kernel}"] = {{"atol": 0.125, "rtol": 0.25}}\n'
+        )

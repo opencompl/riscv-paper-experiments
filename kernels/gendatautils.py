@@ -221,9 +221,6 @@ def main(
     with open(args.params, "r") as f:
         params = json.load(f)
 
-    # Comparison tolerances do not affect input or reference generation.
-    params.pop("atol", None)
-    params.pop("rtol", None)
     printer = get_printer(args.format)
     for item in items_iterator_factory(**params):
         if isinstance(item, Reference):
