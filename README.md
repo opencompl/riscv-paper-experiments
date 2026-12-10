@@ -105,6 +105,12 @@ of the two allowances with their sum, and makes `ddot` failures fatal rather
 than discarding its error count. Error arithmetic no longer rounds in the
 kernel's low-precision type.
 
+The Snakefile defines `DEFAULT_ATOL` and `DEFAULT_RTOL` next to the data-generation
+parameters, with per-kernel overrides in `TOLERANCES`. An omitted kernel or
+tolerance uses the corresponding default. These settings apply to all shapes
+and variants and stay separate from `params.json`. Changing them reruns the
+affected comparisons without regenerating data or rerunning the simulator.
+
 The comparison script needs only NumPy and the existing `compare_arrays` helper;
 it does not need an executable, simulator, or compiler. For example:
 

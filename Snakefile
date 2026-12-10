@@ -68,6 +68,15 @@ PARAMS = {
     "rmax": 1000.0,
 }
 
+# Correctness thresholds, shared by all shapes and variants of each kernel.
+DEFAULT_ATOL = 0.01
+DEFAULT_RTOL = 0
+TOLERANCES = {
+    "ddot": {"atol": 0, "rtol": 0.01},
+    "exp_micro": {"rtol": 0.01},
+    "exp_macro": {"rtol": 0.01},
+}
+
 ###########################################################
 # Manual kernels, sources and data provided as inputs
 ###########################################################
@@ -471,10 +480,8 @@ rule check_results:
         "kernels/{kernel}/{shape}/{variant}.logs/verified.txt",
     params:
         dtype=lambda w: "float" + w.shape.rsplit("f", 1)[1],
-        # ddot now enforces 1% relative error instead of ignoring its nerr.
-        # Exponentials use NumPy's additive absolute + relative allowance.
-        atol=lambda w: 0 if w.kernel == "ddot" else 1e-2,
-        rtol=lambda w: 1e-2 if w.kernel in ("ddot", "exp_micro", "exp_macro") else 0,
+        atol=lambda w: TOLERANCES.get(w.kernel, {}).get("atol", DEFAULT_ATOL),
+        rtol=lambda w: TOLERANCES.get(w.kernel, {}).get("rtol", DEFAULT_RTOL),
     shell:
         """
         compare-files {input.results} {input.reference} \
