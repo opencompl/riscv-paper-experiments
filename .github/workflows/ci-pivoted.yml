@@ -32,27 +32,32 @@ jobs:
         run: |
           cd /src/
           ./scripts/nodiff.sh results/pivoted.csv results/pivoted_old.csv.txt
-      - name: Read Cycles CSV
-        id: cycles-csv
-        uses: juliangruber/read-file-action@v1.1.6
-        with:
-          path: results/pivoted.csv
-      - name: Read FPU CSV
-        id: fpu-csv
-        uses: juliangruber/read-file-action@v1.1.6
-        with:
-          path: results/pivoted_fpu.csv
+      - name: Format benchmark tables as Markdown
+        run: |
+          python3 - <<'PY'
+          import csv
+          import os
+          from pathlib import Path
+
+          output = Path(os.environ["RUNNER_TEMP"]) / "benchmark-results.md"
+          with output.open("w", encoding="utf-8") as message:
+              for title, path in [
+                  ("Cycles", "results/pivoted.csv"),
+                  ("FPU occupancy", "results/pivoted_fpu.csv"),
+              ]:
+                  message.write(f"### {title}\n\n")
+                  with open(path, newline="", encoding="utf-8") as source:
+                      for index, row in enumerate(csv.reader(source)):
+                          cells = [cell.replace("|", r"\|") for cell in row]
+                          message.write("| " + " | ".join(cells) + " |\n")
+                          if index == 0:
+                              message.write("| " + " | ".join(["---"] * len(row)) + " |\n")
+                  message.write("\n")
+          PY
       - name: Update benchmark results comment
         uses: mshick/add-pr-comment@v2
         with:
           message-id: benchmark-results
-          message: |
-            ### Cycles
-
-            ${{ steps.cycles-csv.outputs.content }}
-
-            ### FPU occupancy
-
-            ${{ steps.fpu-csv.outputs.content }}
+          message-path: ${{ runner.temp }}/benchmark-results.md
           repo-token: ${{ secrets.GITHUB_TOKEN }}
           allow-repeats: false
