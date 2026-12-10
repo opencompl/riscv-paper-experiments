@@ -71,6 +71,10 @@ PARAMS = {
     "rmax": 1000.0,
 }
 
+KERNEL_PARAMS = {
+    "sum": {"atol": 0.01, "rtol": 0},
+}
+
 ###########################################################
 # Manual kernels, sources and data provided as inputs
 ###########################################################
@@ -492,6 +496,7 @@ rule check_results:
     input:
         results="kernels/{kernel}/{shape}/{variant}.logs/results.hex",
         reference="kernels/{kernel}/{shape}/reference.hex",
+        params="kernels/{kernel}/{shape}/params.json",
         checker="scripts/compare_files.py",
         comparison="scripts/compare_arrays.py",
     output:
@@ -500,11 +505,18 @@ rule check_results:
         kernel="|".join(HOST_CHECK_KERNELS),
     params:
         dtype=lambda w: "float" + w.shape.rsplit("f", 1)[1],
-    shell:
-        """
-        compare-files {input.results} {input.reference} \
-          --dtype {params.dtype} --atol 0.01 --rtol 0 | tee {output}
-        """
+    run:
+        import json
+
+        with open(input.params) as f:
+            kernel_params = json.load(f)
+        shell(
+            """
+            compare-files {input.results} {input.reference} \
+              --dtype {params.dtype} \
+              --atol {kernel_params[atol]} --rtol {kernel_params[rtol]} | tee {output}
+            """
+        )
 
 
 rule assembly_to_regalloc_stats:
@@ -730,6 +742,8 @@ rule kernel_generate_params:
         "kernels/{kernel}/{shape}/params.json",
     wildcard_constraints:
         kernel="|".join(KERNEL_TEMPLATES),
+    params:
+        kernel=lambda w: KERNEL_PARAMS.get(w.kernel, {}),
     run:
         import re
         import json
@@ -737,10 +751,11 @@ rule kernel_generate_params:
         pattern = re.compile(KERNEL_SHAPE[wildcards.kernel])
         match = pattern.fullmatch(wildcards.shape)
         assert match
-        params = {k: int(v) for k, v in match.groupdict().items()}
-        params.update(PARAMS)
+        kernel_params = {k: int(v) for k, v in match.groupdict().items()}
+        kernel_params.update(PARAMS)
+        kernel_params.update(params.kernel)
         with open(output[0], "w") as out:
-            json.dump(params, out, indent=4)
+            json.dump(kernel_params, out, indent=4)
 
 
 rule kernel_generate_data_h:

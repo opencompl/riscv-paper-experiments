@@ -90,8 +90,11 @@ core copy the output into a `.results` section in external memory. The simulator
 dumps this section to `<variant>.logs/results.hex`. The data generator writes
 expected values to a separate `reference.hex`, without linking them into the
 executable. Snakemake runs `compare-files` with `atol=0.01, rtol=0` before
-producing a profile. Comparison arithmetic uses float64; it no longer rounds in
-the kernel's low-precision type.
+producing a profile. These tolerances are defined in `KERNEL_PARAMS["sum"]` in
+the Snakefile and written to each shape's `params.json` as top-level `atol` and
+`rtol` fields. The comparison rule reads them from that file, shared by all
+implementation variants. Comparison arithmetic uses float64; it no longer rounds
+in the kernel's low-precision type.
 
 To check a saved dump without rerunning the simulator, request its
 `<variant>.logs/verified.txt` target with `--forcerun check_results`. Running the
