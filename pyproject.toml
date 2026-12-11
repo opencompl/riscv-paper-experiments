@@ -12,7 +12,7 @@ dependencies = [
     "seaborn",
     "numpy",
     "snakemake==8.14.0",
-    "xdsl @ git+https://github.com/xdslproject/xdsl.git@3c59f76216deed2674bdd2db64b572831b8b034a",
+    "xdsl @ git+https://github.com/xdslproject/xdsl.git@b89f0232711bdb92479bd2eadd3c0dc75848b544",
 ]
 
 [project.scripts]
