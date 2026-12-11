@@ -17,7 +17,7 @@ exp_micro 64xf16,0.50,,,,
 exp_micro 64xf32,0.51,,,,
 exp_micro 64xf64,0.51,,,,
 fill 4x4xf64,0.66,0.66,0.87,,
-fill 4x8xf32,0.91,0.91,0.72,,
+fill 4x8xf32,0.91,0.91,0.73,,
 matmul 4x16x8xf64,0.63,0.56,0.98,,
 matmul_transb 4x16x16xf32,0.88,0.55,,1.10,0.99
 matmul_transb 4x16x16xf64,,0.56,1.01,,

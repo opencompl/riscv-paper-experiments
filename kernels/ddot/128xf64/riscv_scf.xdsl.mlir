@@ -19,7 +19,7 @@ riscv.assembly_section ".text" {
         %c8 = rv32.li 8 : !riscv.reg
 
         // for loop incrementing induction variable %iv by a step %s in interval [%lb, %ub)
-        %res = riscv_scf.for %i : !riscv.reg = %lb to %ub step %c8 iter_args(%acc_in = %init) -> (!riscv.freg) {
+        %res = riscv_scf.for %i : !riscv.reg = %lb : !riscv.reg to %ub : !riscv.reg step %c8 : !riscv.reg iter_args(%acc_in = %init) -> (!riscv.freg) {
             %x_ptr = riscv.add %X_moved, %i : (!riscv.reg, !riscv.reg) -> !riscv.reg
             %x = riscv.fld %x_ptr, 0 : (!riscv.reg) -> !riscv.freg
             %y_ptr = riscv.add %Y_moved, %i : (!riscv.reg, !riscv.reg) -> !riscv.reg

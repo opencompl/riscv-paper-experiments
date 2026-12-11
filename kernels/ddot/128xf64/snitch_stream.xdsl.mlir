@@ -27,7 +27,7 @@ riscv.assembly_section ".text" {
         %init3 = riscv.fmv.d %init0 : (!riscv.freg) -> !riscv.freg
 
         %c31 = rv32.li 31: !riscv.reg
-        %g0, %g1, %g2, %g3 = riscv_snitch.frep_outer %c31 iter_args(%acc0 = %init0, %acc1 = %init1, %acc2 = %init2, %acc3 = %init3) -> (!riscv.freg, !riscv.freg, !riscv.freg, !riscv.freg) {
+        %g0, %g1, %g2, %g3 = riscv_snitch.frep_outer %c31 : !riscv.reg iter_args(%acc0 = %init0, %acc1 = %init1, %acc2 = %init2, %acc3 = %init3) -> (!riscv.freg, !riscv.freg, !riscv.freg, !riscv.freg) {
           %x0 = riscv_snitch.read from %X_stream : !riscv.freg<ft0>
           %y0 = riscv_snitch.read from %Y_stream : !riscv.freg<ft1>
           %res0 = riscv.fmadd.d %x0, %y0, %acc0 : (!riscv.freg<ft0>, !riscv.freg<ft1>, !riscv.freg) -> !riscv.freg
