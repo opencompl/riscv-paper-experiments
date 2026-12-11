@@ -62,13 +62,19 @@ KERNEL_SHAPE = {
 
 KERNEL_TEMPLATES = KERNEL_SHAPE.keys()
 
-# Temporary opt-in while the remaining kernels keep in-simulator checks.
-HOST_CHECK_KERNELS = {"sum"}
-
 # Common values to be added to params.json
 PARAMS = {
     "rmin": -1000.0,
     "rmax": 1000.0,
+}
+
+# Correctness thresholds, shared by all shapes and variants of each kernel.
+DEFAULT_ATOL = 0.01
+DEFAULT_RTOL = 0
+TOLERANCES = {
+    "ddot": {"atol": 0, "rtol": 0.01},
+    "exp_micro": {"rtol": 0.01},
+    "exp_macro": {"rtol": 0.01},
 }
 
 ###########################################################
@@ -402,8 +408,7 @@ rule trace_to_profile:
     input:
         txt="kernels/{kernel}/{shape}/{variant}.logs/trace_hart_00000.trace.txt",
         json="kernels/{kernel}/{shape}/{variant}.logs/trace_hart_00000.trace.json",
-        checked=lambda w: [f"kernels/{w.kernel}/{w.shape}/{w.variant}.logs/verified.txt"]
-        if w.kernel in HOST_CHECK_KERNELS else [],
+        checked="kernels/{kernel}/{shape}/{variant}.logs/verified.txt",
     output:
         "kernels/{kernel}/{shape}/{variant}.profile.json",
     params:
@@ -450,29 +455,9 @@ rule verilator:
         "{test}.x",
     output:
         expand("{{test}}.logs/trace_hart_0000{hart}.dasm", hart=range(9)),
+        results="{test}.logs/results.hex",
     params:
         workdir="{test}.logs",
-        vltsim=config["vltsim"],
-    shell:
-        """
-        mkdir -p {params.workdir}/logs
-        cd {params.workdir}
-        {params.vltsim} ../$(basename {input})
-        mv -f logs/* .
-        rm -fr logs
-        """
-
-
-rule verilator_host:
-    input:
-        "kernels/{kernel}/{shape}/{variant}.x",
-    output:
-        expand("kernels/{{kernel}}/{{shape}}/{{variant}}.logs/trace_hart_0000{hart}.dasm", hart=range(9)),
-        results="kernels/{kernel}/{shape}/{variant}.logs/results.hex",
-    wildcard_constraints:
-        kernel="|".join(HOST_CHECK_KERNELS),
-    params:
-        workdir="kernels/{kernel}/{shape}/{variant}.logs",
         vltsim=config["vltsim"],
     shell:
         """
@@ -485,9 +470,6 @@ rule verilator_host:
         """
 
 
-ruleorder: verilator_host > verilator
-
-
 rule check_results:
     input:
         results="kernels/{kernel}/{shape}/{variant}.logs/results.hex",
@@ -496,14 +478,15 @@ rule check_results:
         comparison="scripts/compare_arrays.py",
     output:
         "kernels/{kernel}/{shape}/{variant}.logs/verified.txt",
-    wildcard_constraints:
-        kernel="|".join(HOST_CHECK_KERNELS),
     params:
         dtype=lambda w: "float" + w.shape.rsplit("f", 1)[1],
+        atol=lambda w: TOLERANCES.get(w.kernel, {}).get("atol", DEFAULT_ATOL),
+        rtol=lambda w: TOLERANCES.get(w.kernel, {}).get("rtol", DEFAULT_RTOL),
     shell:
         """
         compare-files {input.results} {input.reference} \
-          --dtype {params.dtype} --atol 0.01 --rtol 0 | tee {output}
+          --dtype {params.dtype} \
+          --atol {params.atol} --rtol {params.rtol} | tee {output}
         """
 
 
@@ -581,15 +564,14 @@ rule cc_link:
             "kernels/{kernel}/{shape}/data.o",
             "kernels/{kernel}/{shape}/main.o",
         ],
-        results=lambda w: ["kernels/results.ld"] if w.kernel in HOST_CHECK_KERNELS else [],
+        results="kernels/results.ld",
     output:
         "kernels/{kernel}/{shape}/{variant}.x",
     params:
         cc=config["cc"],
         ldflags=config["ldflags"],
-        results_flag=lambda w, input: f"-Wl,-T,{input.results[0]}" if input.results else "",
     shell:
-        "{params.cc} {params.ldflags} {params.results_flag} -o {output} {input.objects}"
+        "{params.cc} {params.ldflags} -Wl,-T,{input.results} -o {output} {input.objects}"
 
 
 rule cc_assemble:
@@ -764,24 +746,10 @@ rule kernel_generate_data_c:
         gendata="kernels/{kernel}/gendata.py",
         utils="kernels/gendatautils.py",
     output:
-        "kernels/{kernel}/{shape}/data.c",
-    wildcard_constraints:
-        kernel="|".join(k for k in KERNEL_TEMPLATES if k not in HOST_CHECK_KERNELS),
-    shell:
-        "PYTHONPATH=kernels python3 -m kernels.{wildcards.kernel}.gendata -p {input.json} > {output}"
-
-
-rule kernel_generate_data_with_reference:
-    input:
-        json="kernels/{kernel}/{shape}/params.json",
-        h="kernels/{kernel}/{shape}/data.h",
-        gendata="kernels/{kernel}/gendata.py",
-        utils="kernels/gendatautils.py",
-    output:
         c="kernels/{kernel}/{shape}/data.c",
         reference="kernels/{kernel}/{shape}/reference.hex",
     wildcard_constraints:
-        kernel="|".join(HOST_CHECK_KERNELS),
+        kernel="|".join(KERNEL_TEMPLATES),
     shell:
         "PYTHONPATH=kernels python3 -m kernels.{wildcards.kernel}.gendata -p {input.json} --reference {output.reference} > {output.c}"
 

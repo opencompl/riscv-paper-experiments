@@ -2,10 +2,10 @@
 
 #include <snrt.h>
 
-#include <math.h>
-
 // Kernel provided via external definition
 extern "C" void ddot(double *x, double *y, double *g);
+
+static double results[1] __attribute__((section(".results")));
 
 int main() {
     // Allocate shared local memory
@@ -26,21 +26,20 @@ int main() {
 
     snrt_cluster_hw_barrier();
 
-    // Launch kernel: from this point on only core 0 is required to be alive.
-    int thiscore = snrt_cluster_core_idx();
-    if (thiscore != 0) return 0;
+    // Other cores wait to export the result after core 0 finishes.
+    if (snrt_cluster_core_idx() == 0) {
+        snrt_fpu_fence();
+        (void)snrt_mcycle();
+        ddot(local_x, local_y, local_z);
+        snrt_fpu_fence();
+        (void)snrt_mcycle();
+    }
 
-    snrt_fpu_fence();
-    (void)snrt_mcycle();
-    ddot(local_x, local_y, local_z);
-    snrt_fpu_fence();
-    (void)snrt_mcycle();
-
-    // Correctness check
-    double z = *local_z;
-    double g = *G_OUT;
-    double d = fabs(2 * (z - g));
-    int nerr = !(d <= 1E-2f * (z + g));  // Make sure to take into account NaNs (e.g.:
-                                         // happy path on the taken branch)
+    snrt_cluster_hw_barrier();
+    if (snrt_is_dm_core()) {
+        snrt_dma_start_1d((uint64_t)results, (uint64_t)local_z, sizeof(results));
+        snrt_dma_wait_all();
+    }
+    snrt_cluster_hw_barrier();
     return 0;
 }

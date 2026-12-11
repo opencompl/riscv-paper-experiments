@@ -5,6 +5,14 @@
 */*/*.xdsl.mlir
 */*/reference.hex
 
+# Generated references, except the checked-in manual fixtures.
+*/*/reference.hex
+!ddot/*/reference.hex
+!dense/*/reference.hex
+!saxpy/*/reference.hex
+!softmax/*/reference.hex
+!ssum/*/reference.hex
+
 # Profiling results
 *.json
 *.jsonl

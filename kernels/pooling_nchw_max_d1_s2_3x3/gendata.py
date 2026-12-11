@@ -5,12 +5,12 @@
 import numpy as np
 from typing import Iterator
 
-from gendatautils import main, Define, Array, Scalar
+from gendatautils import main, Define, Array, Scalar, Reference
 
 
 def sum_pool_data(
     M: int, N: int, rmin: float, rmax: float, precision: int
-) -> Iterator[Define | Array | Scalar]:
+) -> Iterator[Define | Array | Scalar | Reference]:
     n = 1  # n for number of elements in a batch
     c = 1  # c for channels
 
@@ -51,7 +51,7 @@ def sum_pool_data(
 
     yield Array("X", ("N", "C", "H", "W"), x)
     yield Array("Y_IN", ("NEW_H", "NEW_W"), y_in)
-    yield Array("Y_OUT", ("NEW_H", "NEW_W"), y_out)
+    yield Reference(y_out)
 
 
 if __name__ == "__main__":

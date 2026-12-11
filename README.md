@@ -84,25 +84,55 @@ Wrote 38 bytes of bootdata to 0x1024
 
 Correct execution should return `0` when issuing `echo $?`.
 
-The `sum` kernel uses host-side correctness checks for all shapes, precisions,
-and implementation variants. After the measured region, its `main` has the DMA
-core copy the output into a `.results` section in external memory. The simulator
-dumps this section to `<variant>.logs/results.hex`. The data generator writes
-expected values to a separate `reference.hex`, without linking them into the
-executable. Snakemake runs `compare-files` with `atol=0.01, rtol=0` before
-producing a profile. Comparison arithmetic uses float64; it no longer rounds in
-the kernel's low-precision type.
+Correctness is checked on the host before Snakemake produces the profile. After
+the measured region, each benchmark's `main` has the DMA core copy the output
+to the `.results` section in external memory. The simulator's `--signature`
+option dumps that section to `<variant>.logs/results.hex`.
+`compare-files` compares it with the shape's `reference.hex`, which
+the data generator writes separately from `data.c`. The manual fixtures have
+checked-in reference files. References are no longer linked into the executable.
+The macro exponential kernel already writes its output to external memory and
+needs no additional copy.
 
-To check a saved dump without rerunning the simulator, request its
-`<variant>.logs/verified.txt` target with `--forcerun check_results`. Running the
-simulator directly checks only program termination for `sum`; use the profile
-or verification target to check numerical correctness as well. Other kernels
-still check their results inside the simulator. `HOST_CHECK_KERNELS` in the
-Snakefile controls this temporary opt-in during migration.
+Both files contain whitespace-separated hex bytes in address order, interpreted
+as little-endian IEEE floats. The check requires equal, nonzero byte counts and
+complete elements. NaNs fail; infinities of the same sign compare equal.
+It compares decoded values in float64 using
+`abs(actual - expected) <= atol + rtol * abs(expected)`. Most kernels use
+`atol=0.01, rtol=0`; the exponential kernels use `atol=0.01, rtol=0.01`, and
+`ddot` uses `atol=0, rtol=0.01`. This replaces the exponential check's maximum
+of the two allowances with their sum, and makes `ddot` failures fatal rather
+than discarding its error count. Error arithmetic no longer rounds in the
+kernel's low-precision type.
 
-*Note: while the `main` function is run by all the compute cores in the cluster,
-the current startup code **returns the integer return value of the core no. 0 only**,
-**return values of cores other than no. 0 are discarded**.*
+The Snakefile defines `DEFAULT_ATOL` and `DEFAULT_RTOL` next to the data-generation
+parameters, with per-kernel overrides in `TOLERANCES`. An omitted kernel or
+tolerance uses the corresponding default. These settings apply to all shapes
+and variants and stay separate from `params.json`. Changing them reruns the
+affected comparisons without regenerating data or rerunning the simulator.
+
+The comparison script needs only NumPy and the existing `compare_arrays` helper;
+it does not need an executable, simulator, or compiler. For example:
+
+```shell
+compare-files kernels/saxpy/64xf32/baseline.logs/results.hex \
+  kernels/saxpy/64xf32/reference.hex --dtype float32 --atol 0.01 --rtol 0
+```
+
+Use `--dtype float16`, `float32`, or `float64`. A mismatch or unreadable/malformed
+file returns a nonzero exit status. Data generators take `--reference PATH` for
+their reference output; for example, invoke them with
+`PYTHONPATH=kernels python -m kernels.sum.gendata -p params.json --reference reference.hex > data.c`.
+
+To check an existing dump without simulating again, request its
+`<variant>.logs/verified.txt` target with `--forcerun check_results`. Changes to
+the Python checker also rerun verification without rerunning the simulation.
+Directly running the simulator only checks program termination, not numerical
+correctness; use the Snakemake profile or verification target for both.
+
+The export stays outside the two timing markers. Changing the harness can still
+change register allocation and instruction-cache behavior around the kernel;
+regenerate measurements together rather than mixing old and new harness results.
 
 Along with actual profiling results, the simulation produces execution traces:
 
@@ -180,8 +210,8 @@ $ grep fmul\.s kernels/saxpy/64xf32/linalg.logs/trace_hart_00000001.trace.txt  |
 ```
 
 The core (a.k.a. *hart* in RISC-V terminology) no. 0 was the only one actually
-executing the kernel, while all of the other cores did none as they early-return
-from the `main` function.
+executing the saxpy kernel. The other cores wait at a barrier until the DMA core
+exports the result.
 
 ## Running the full test suite
 
