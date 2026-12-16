@@ -5,12 +5,12 @@
 import numpy as np
 from typing import Iterator
 
-from gendatautils import main, Define, Array, Scalar
+from gendatautils import main, Define, Array, Scalar, Reference
 
 
 def conv_data(
     M: int, N: int, rmin: float, rmax: float, precision: int
-) -> Iterator[Define | Array | Scalar]:
+) -> Iterator[Define | Array | Scalar | Reference]:
     n = 1  # n for number of elements in a batch
     c = 1  # c for channels
     F = 1  # number of features
@@ -53,7 +53,7 @@ def conv_data(
     yield Array("X", ("N", "C", "H", "W"), x)
     yield Array("Y", ("F", "C", "3", "3"), y)
     yield Array("Z_IN", ("N", "F", "NEW_H", "NEW_W"), z_in)
-    yield Array("Z_OUT", ("N", "F", "NEW_H", "NEW_W"), z_out)
+    yield Reference(z_out)
 
 
 if __name__ == "__main__":

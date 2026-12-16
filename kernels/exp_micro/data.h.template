@@ -24,7 +24,6 @@ extern "C" {
 #endif
 
 extern const DTYPE X[N];
-extern const DTYPE G[N];
 
 #ifdef __cplusplus
 }

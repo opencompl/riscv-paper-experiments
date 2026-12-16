@@ -2,10 +2,10 @@
 
 #include <snrt.h>
 
-#include <math.h>
-
 // Kernel provided via external definition
 extern "C" void matmul_transb(const DTYPE *x, const DTYPE *y, DTYPE *g);
+
+static DTYPE results[TEST_COUNT] __attribute__((section(".results")));
 
 int main() {
     // Allocate shared local memory
@@ -26,25 +26,23 @@ int main() {
 
     snrt_cluster_hw_barrier();
 
-    // Launch kernel: from this point on only core 0 is required to be alive.
-    int thiscore = snrt_cluster_core_idx();
-    if (thiscore != 0) return 0;
+    // Other cores wait to export the result after core 0 finishes.
+    if (snrt_cluster_core_idx() == 0) {
+        // Warm up instruction cache
+        matmul_transb(local_x, local_y, local_z);
 
-    // Warm up instruction cache
-    matmul_transb(local_x, local_y, local_z);
-
-    snrt_fpu_fence();
-    (void)snrt_mcycle();
-    matmul_transb(local_x, local_y, local_z);
-    snrt_fpu_fence();
-    (void)snrt_mcycle();
-
-    // Correctness check
-    int nerr = 0;
-    for (int i = 0; i < TEST_COUNT; i++) {
-        DTYPE d = fabs(local_z[i] - G_OUT[i]);
-        nerr += !(d <= 1E-2f);  // Make sure to take into account NaNs (e.g.: happy path
-                                // on the taken branch)
+        snrt_fpu_fence();
+        (void)snrt_mcycle();
+        matmul_transb(local_x, local_y, local_z);
+        snrt_fpu_fence();
+        (void)snrt_mcycle();
     }
-    return nerr;
+
+    snrt_cluster_hw_barrier();
+    if (snrt_is_dm_core()) {
+        snrt_dma_start_1d((uint64_t)results, (uint64_t)local_z, sizeof(results));
+        snrt_dma_wait_all();
+    }
+    snrt_cluster_hw_barrier();
+    return 0;
 }

@@ -3,12 +3,12 @@
 import numpy as np
 from typing import Iterator
 
-from gendatautils import main, Define, Array
+from gendatautils import main, Define, Array, Reference
 
 
 def exp_data(
     N: int, rmin: float, rmax: float, precision: int
-) -> Iterator[Define | Array]:
+) -> Iterator[Define | Array | Reference]:
     yield Define("N", N)
 
     # Clamp range to avoid overflow in exp
@@ -22,7 +22,7 @@ def exp_data(
     g = np.exp(x.astype(np.float64))
 
     yield Array("X", ("N",), x)
-    yield Array("G", ("N",), g)
+    yield Reference(g)
 
 
 if __name__ == "__main__":
