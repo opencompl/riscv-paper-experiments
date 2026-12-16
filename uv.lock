@@ -1208,7 +1208,7 @@ requires-dist = [
     { name = "pandas" },
     { name = "seaborn" },
     { name = "snakemake", specifier = "==8.14.0" },
-    { name = "xdsl", git = "https://github.com/xdslproject/xdsl.git?rev=b89f0232711bdb92479bd2eadd3c0dc75848b544" },
+    { name = "xdsl", git = "https://github.com/xdslproject/xdsl.git?rev=d851db523ff28e56a0b012cd057709ef48038356" },
 ]
 
 [package.metadata.requires-dev]
@@ -1596,8 +1596,8 @@ wheels = [
 
 [[package]]
 name = "xdsl"
-version = "0.79.1.dev12+gb89f02327"
-source = { git = "https://github.com/xdslproject/xdsl.git?rev=b89f0232711bdb92479bd2eadd3c0dc75848b544#b89f0232711bdb92479bd2eadd3c0dc75848b544" }
+version = "0.79.1.dev40+gd851db523"
+source = { git = "https://github.com/xdslproject/xdsl.git?rev=d851db523ff28e56a0b012cd057709ef48038356#d851db523ff28e56a0b012cd057709ef48038356" }
 dependencies = [
     { name = "immutabledict" },
     { name = "ordered-set" },
